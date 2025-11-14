@@ -1,0 +1,46 @@
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: smartcart_auth
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:24.0
+    container_name: smartcart-keycloak
+    command: start-dev
+    environment:
+      - KEYCLOAK_ADMIN=admin # admin username
+      - KEYCLOAK_ADMIN_PASSWORD=admin # admin password
+      - KC_DB=postgres
+      - KC_DB_URL_HOST=postgres
+      - KC_DB_URL_DATABASE=smartcart_auth
+      - KC_DB_USERNAME=postgres
+      - KC_DB_PASSWORD=postgres
+      - KC_HOSTNAME=localhost
+    ports:
+      - '8080:8080'
+    depends_on:
+      - postgres
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: ./apps/auth-service/Dockerfile
+    ports:
+      - '3001:3001'
+    env_file:
+      - ./apps/auth-service/.env
+    depends_on:
+      - postgres
+    # Optional in dev if you want live code reloading:
+    # volumes:
+    #   - .:/usr/src/app
+
+volumes:
+  pgdata:
